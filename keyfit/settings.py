@@ -3,6 +3,7 @@ Django settings for the KeyFit project.
 """
 
 import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -10,11 +11,20 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
+def _env_bool(name, default=False):
+    return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
+
+
 SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    raise RuntimeError("SECRET_KEY is missing. Copy .env.example to .env and set it.")
 
-DEBUG = True
+# Controlled from .env. Defaults to False so a missing value never exposes
+# Django's debug/traceback pages.
+DEBUG = _env_bool("DEBUG", False)
 
-ALLOWED_HOSTS = []
+# Comma-separated list in .env, e.g. ALLOWED_HOSTS=localhost,127.0.0.1
+ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 
 
 INSTALLED_APPS = [
@@ -70,6 +80,11 @@ DATABASES = {
     }
 }
 
+# `python manage.py test` runs on a throwaway in-memory SQLite database, so the
+# tests need no .env database values and never touch the Supabase data.
+if "test" in sys.argv:
+    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
+
 
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -95,6 +110,14 @@ LOGOUT_REDIRECT_URL = 'login'
 
 SESSION_COOKIE_AGE = 1800
 SESSION_SAVE_EVERY_REQUEST = True
+
+# Security hardening (stricter when DEBUG is off).
+SESSION_COOKIE_HTTPONLY = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
+if not DEBUG:
+    SESSION_COOKIE_SECURE = _env_bool("SECURE_COOKIES", True)
+    CSRF_COOKIE_SECURE = _env_bool("SECURE_COOKIES", True)
 
 
 LANGUAGE_CODE = 'en-us'
