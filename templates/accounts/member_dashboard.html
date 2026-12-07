@@ -40,9 +40,7 @@
       <h3>Recent checks</h3>
       {% if check_url %}<a class="btn small" href="{{ check_url }}">+ New check</a>{% endif %}
     </div>
-    {% if recent_checks is None %}
-      <p class="muted">Coming soon: your 10 most recent compatibility checks.</p>
-    {% elif recent_checks %}
+    {% if recent_checks %}
       <div class="tablewrap">
         <table>
           <thead><tr><th>Date</th><th>Board</th><th>Keycap set</th><th>Result</th><th></th></tr></thead>
@@ -65,6 +63,5 @@
     {% endif %}
   </div>
 
-  <div class="card"><h3>Database browser</h3><p class="muted">Coming soon: browse keycap sets and switches.</p></div>
 </main>
 {% endblock %}

@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.decorators import role_required
@@ -62,7 +63,8 @@ def check_detail(request, pk):
 def check_delete(request, pk):
     check = get_object_or_404(_own_checks(request), pk=pk)
     if request.method == "POST":
-        check.delete()
+        with transaction.atomic():
+            check.delete()
         messages.success(request, "Check deleted.")
         return redirect("check_list")
     return render(request, "compat/check_confirm_delete.html", {"check": check})
