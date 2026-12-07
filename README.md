@@ -32,6 +32,37 @@ Incompatible always takes priority over Partial.
 ### Standard features (Project Development 1)
 Registration, login/logout, role-based dashboards, user profile (all still working).
 
+## Running the tests
+
+```bash
+python manage.py test
+```
+
+The tests run on a temporary in-memory SQLite database (switched on automatically by
+`manage.py test`), so they need no database values in `.env` and never touch the Supabase data.
+Run one app or class with `python manage.py test compat` or
+`python manage.py test compat.tests.LoginRequiredTests`.
+
+| Area | What is covered |
+|---|---|
+| Valid input | Saving a board; Compatible, Partial (with Missing Keys) and Incompatible check results |
+| Invalid input | Short or blank board name, duplicate name (case-insensitive), 10-board limit, bad choices, empty check form, unapproved keycap set |
+| Login required | Every feature URL redirects anonymous users to login; anonymous POSTs change nothing |
+| Blocked access | Another member's board or check returns 404 on view, edit and delete; cannot check against another member's board |
+| Roles, methods, errors | Admin gets 403 on member pages and members on the admin dashboard; delete needs POST; CSRF enforced; custom 404 for bad IDs and URLs |
+| Data integrity | Cascade on board delete, case-insensitive uniqueness enforced by the database, in-use keycap sets protected |
+| Standard features | Registration, login/logout, role-based dashboard, user profile |
+
+## Hardening (Project Development 3)
+- Server-side validation on every form, with success and error messages for each action.
+- Custom 403, 404 and 500 pages; `DEBUG` is controlled from `.env`.
+- Login and role checks live in the views (`@login_required` + `@role_required`); every record is
+  looked up through the owner's queryset, so changing an ID in the URL returns 404.
+- Create, update and delete use POST with CSRF tokens; deletes show a confirmation page first;
+  every successful POST redirects.
+- Case-insensitive unique board names enforced by the database; the 10-board limit is checked under a
+  row lock so a double submit cannot exceed it; multi-step saves run in `transaction.atomic()`.
+
 ## Tech stack
 Django (templates) and PostgreSQL via Supabase.
 
@@ -45,7 +76,17 @@ pip install -r requirements.txt
 ```
 
 Copy `.env.example` to `.env` and fill in your Supabase database values and a secret key
-(use the **Session pooler** connection details), then:
+(use the **Session pooler** connection details). `.env` is git-ignored and must never be committed.
+
+| Variable | Purpose |
+|---|---|
+| `SECRET_KEY` | Django secret key (required; the app refuses to start without it) |
+| `DEBUG` | `True` for local development only. Defaults to `False`, so the custom 404/403/500 pages are shown instead of Django's debug pages |
+| `ALLOWED_HOSTS` | Comma-separated hosts, default `localhost,127.0.0.1` |
+| `SECURE_COOKIES` | Secure session/CSRF cookies when `DEBUG=False`. Set to `False` only to test over plain `http://localhost` |
+| `DB_*` | Supabase PostgreSQL connection values |
+
+For local development set `DEBUG=True`. Then:
 
 ```bash
 python manage.py migrate
