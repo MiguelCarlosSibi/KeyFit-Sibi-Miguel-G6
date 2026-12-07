@@ -1,9 +1,10 @@
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MinLengthValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
+from django.db.models.functions import Lower
 
 
 # ---------------------------------------------------------------------------
@@ -109,7 +110,9 @@ class KeyboardProfile(models.Model):
         KeyboardLayout, on_delete=models.PROTECT, related_name="profiles")
     stem_type = models.ForeignKey(
         StemType, on_delete=models.PROTECT, related_name="keyboard_profiles")
-    profile_name = models.CharField(max_length=60)
+    profile_name = models.CharField(
+        max_length=60,
+        validators=[MinLengthValidator(2, "Board name must be at least 2 characters.")])
     mounting_style = models.CharField(max_length=20, choices=MOUNTING_CHOICES)
     socket_type = models.CharField(max_length=10, choices=SOCKET_CHOICES)
     form_factor = models.CharField(
@@ -120,8 +123,11 @@ class KeyboardProfile(models.Model):
     class Meta:
         ordering = ["-updated_at"]
         constraints = [
+            # Case-insensitive, matching the form rule (BR-05), so even a
+            # double-submit or a request that skips the form cannot save
+            # "Daily" and "daily" for the same user.
             models.UniqueConstraint(
-                fields=["user", "profile_name"], name="unique_profile_name_per_user"),
+                "user", Lower("profile_name"), name="unique_profile_name_ci_per_user"),
         ]
 
     def __str__(self):
