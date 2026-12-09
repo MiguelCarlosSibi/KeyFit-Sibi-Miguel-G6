@@ -34,7 +34,7 @@ Registration, login/logout, role-based dashboards, user profile (all still worki
 
 ## Deployment (Project Development 4)
 
-**Deployment link:** https://YOUR-SERVICE.onrender.com  <!-- replace with your Render URL -->
+**Deployment link:** https://keyfit-sibi-miguel-g6.onrender.com
 
 Hosted on [Render](https://render.com) (free web service, deployed from `main`) with a Supabase PostgreSQL database.
 The first load can be slow because free services sleep when unused.
@@ -128,7 +128,7 @@ python manage.py runserver 8080
 New accounts are members. To make an admin, set the user's role:
 
 ```bash
-python manage.py shell -c "from accounts.models import User; u=User.objects.get(username='YOUR_USERNAME'); u.role='admin'; u.save()"
+python manage.py shell -c "from accounts.models import User; u=User.objects.get(username='YOUR_USERNAME'); u.role='admin'; u.is_staff=True; u.is_superuser=True; u.save()"
 ```
 
 The seeded keycap sets are **sample data**. Add real, verified sets in the Django admin
