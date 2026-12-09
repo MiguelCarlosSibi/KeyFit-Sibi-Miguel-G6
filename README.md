@@ -32,6 +32,35 @@ Incompatible always takes priority over Partial.
 ### Standard features (Project Development 1)
 Registration, login/logout, role-based dashboards, user profile (all still working).
 
+## Deployment (Project Development 4)
+
+**Deployment link:** https://YOUR-SERVICE.onrender.com  <!-- replace with your Render URL -->
+
+Hosted on [Render](https://render.com) (free web service, deployed from `main`) with a Supabase PostgreSQL database.
+The first load can be slow because free services sleep when unused.
+
+### Test accounts (test passwords only)
+
+| Role | Username | Password |
+|---|---|---|
+| Member | Miguel | miguel123123 |
+| Admin | miko | miko123123 |
+
+These are created automatically on every deploy by `python manage.py create_test_accounts`.
+The sample keycap sets are loaded by `seed_reference` and `seed_keycap_sets`.
+
+### Deployment steps followed
+1. Created a Supabase project and copied the **Session pooler** values (host, user `postgres.<ref>`, port 5432, database `postgres`, password).
+2. Added `gunicorn` and `whitenoise` to `requirements.txt`; production settings in `keyfit/settings.py`
+   (DEBUG from environment, `ALLOWED_HOSTS` / `CSRF_TRUSTED_ORIGINS` including the Render domain, WhiteNoise static files, HTTPS proxy header).
+3. On Render: **New > Web Service**, connected this repository, branch `main`, runtime **Python 3**.
+4. Build command:
+   `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput && python manage.py seed_reference && python manage.py seed_keycap_sets && python manage.py create_test_accounts`
+5. Start command: `gunicorn keyfit.wsgi:application`
+6. Environment variables on Render (never committed): `SECRET_KEY`, `DEBUG=False`, `SECURE_SSL_REDIRECT=True`,
+   `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`. Render supplies `RENDER_EXTERNAL_HOSTNAME`, which is added to `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` automatically.
+7. Opened the deployed link in a private window and tested login, the core feature and the custom 404 page.
+
 ## Running the tests
 
 ```bash
