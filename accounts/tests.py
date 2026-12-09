@@ -60,3 +60,15 @@ class StandardFeatureTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.member.refresh_from_db()
         self.assertEqual(self.member.email, "m@x.com")
+
+
+class TestAccountCommandTests(TestCase):
+    def test_command_creates_one_account_per_role_and_is_repeatable(self):
+        from django.core.management import call_command
+        call_command("create_test_accounts")
+        call_command("create_test_accounts")  # running twice must not fail or duplicate
+        self.assertEqual(User.objects.filter(role="member").count(), 1)
+        self.assertEqual(User.objects.filter(role="admin").count(), 1)
+        self.assertTrue(self.client.login(username="Miguel", password="miguel123123"))
+        self.client.logout()
+        self.assertTrue(self.client.login(username="miko", password="miko123123"))
